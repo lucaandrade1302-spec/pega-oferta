@@ -35,8 +35,25 @@ import QRCode from "qrcode";
 const HOST = process.env.WHATSAPP_HOST || "127.0.0.1";
 const PORT = Number(process.env.WHATSAPP_PORT) || 4320;
 const APP_URL = (process.env.APP_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
-const ESPELHO_FILE = path.resolve(process.cwd(), ".espelho.json");
-const INSTANCIAS_FILE = path.resolve(process.cwd(), ".instancias.json");
+
+/**
+ * Dados mutaveis do WhatsApp. Em producao, aponte PEGA_WHATSAPP_DADOS_DIR
+ * para um Volume persistente. Sem a variavel, preserva o comportamento local
+ * anterior (arquivos dentro do diretorio de trabalho do servico).
+ */
+function dirDadosWhatsApp(): string {
+  const dir = path.resolve(process.env.PEGA_WHATSAPP_DADOS_DIR || process.cwd());
+  fsSync.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try {
+    fsSync.chmodSync(dir, 0o700);
+  } catch {
+    /* permissao pode nao ser suportada em todos os sistemas */
+  }
+  return dir;
+}
+const DIRETORIO_DADOS_WHATSAPP = dirDadosWhatsApp();
+const ESPELHO_FILE = path.join(DIRETORIO_DADOS_WHATSAPP, ".espelho.json");
+const INSTANCIAS_FILE = path.join(DIRETORIO_DADOS_WHATSAPP, ".instancias.json");
 const CACHE_GRUPOS_TTL_MS = 5 * 60_000;
 
 /**
@@ -158,9 +175,8 @@ function lembrarId(conjunto: Set<string>, id: string) {
 }
 
 function dirDaInstancia(id: string): string {
-  return id === "principal"
-    ? path.resolve(process.cwd(), ".sessao")
-    : path.resolve(process.cwd(), `.sessao-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`);
+  const nome = id === "principal" ? ".sessao" : `.sessao-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return path.join(DIRETORIO_DADOS_WHATSAPP, nome);
 }
 
 function criarRegistroInstancia(id: string, nome?: string): InstanciaWa {
