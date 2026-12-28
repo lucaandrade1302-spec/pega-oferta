@@ -20,6 +20,16 @@ async function fecharContexto() {
 async function obterPagina() {
   let ctx = state.pegaMLPainelContext;
   if (!ctx) {
+    // Fecha o contexto usado pelo extrator antes de abrir o mesmo perfil persistente.
+    const compartilhado = globalThis as typeof globalThis & {
+      pegaMercadoLivre?: BrowserContext;
+      pegaMercadoLivrePagina?: Page;
+      pegaMercadoLivreFila?: Promise<unknown>;
+    };
+    await compartilhado.pegaMercadoLivreFila?.catch(() => {});
+    await compartilhado.pegaMercadoLivre?.close().catch(() => {});
+    delete compartilhado.pegaMercadoLivre;
+    delete compartilhado.pegaMercadoLivrePagina;
     fs.mkdirSync(PROFILE, { recursive: true });
     ctx = await chromium.launchPersistentContext(PROFILE, {
       headless: true,
