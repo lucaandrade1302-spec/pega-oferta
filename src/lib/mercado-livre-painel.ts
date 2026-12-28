@@ -65,9 +65,9 @@ async function obterPagina() {
     const executavel = process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER);
     ctx = await chromium.launchPersistentContext(PROFILE, {
       executablePath: executavel,
-      headless: true,
-      chromiumSandbox: false,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      headless: false,
+      chromiumSandbox: true,
+      args: ["--disable-dev-shm-usage"],
       timeout: 30000,
       viewport: { width: 1280, height: 800 },
       locale: "pt-BR",
@@ -96,6 +96,10 @@ async function obterPagina() {
     state.pegaMLPainelPage = page;
   }
   return page;
+}
+
+export function loginMLPainelAtivo() {
+  return Boolean(state.pegaMLPainelContext);
 }
 
 export async function iniciarLoginMLPainel() {

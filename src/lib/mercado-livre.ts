@@ -2,7 +2,7 @@
  * Foto do produto do Mercado Livre pelo Chrome com o login do usuario (ideia do Vittor, Ofertaço).
  * O Mercado Livre manda robo para "verificacao de conta"; com a sessao logada a pagina do produto
  * abre normal. O perfil fica em dados/mercado-livre e so e usado depois do login em Contas de Afiliado.
- * Consultas em fila, uma a cada 5s, e pausa quando o ML responde 429.
+ * Consultas em fila, com intervalo mínimo de 30s, e pausa progressiva quando o ML responde 429.
  */
 import { setTimeout as aguardar } from "node:timers/promises";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page, type Route } from "playwright-core";
 import { localizarNavegador } from "./navegador-local";
+import { loginMLPainelAtivo } from "./mercado-livre-painel";
 
 const LOGIN = "https://www.mercadolivre.com.br/afiliados/linkbuilder";
 const perfil = path.resolve(process.env.PEGA_DADOS_DIR?.trim() || path.join(process.cwd(), "dados"), "mercado-livre");
@@ -46,7 +47,7 @@ export function lerEstadoMercadoLivre() {
 
 async function liberarConsulta() {
   if (lerEstadoMercadoLivre().estado !== "pronto" || estado.pegaMercadoLivreLogin) return false;
-  const espera = 5_000 - (Date.now() - (estado.pegaMercadoLivreUltimaConsulta || 0));
+  const espera = 30_000 - (Date.now() - (estado.pegaMercadoLivreUltimaConsulta || 0));
   if (espera > 0) await aguardar(espera);
   if (lerEstadoMercadoLivre().estado !== "pronto" || estado.pegaMercadoLivreLogin) return false;
   estado.pegaMercadoLivreUltimaConsulta = Date.now();
@@ -66,9 +67,12 @@ function pausar(retryAfter: string | null) {
 }
 
 async function pagina(): Promise<Page> {
+  if (loginMLPainelAtivo()) {
+    throw new Error("Finalize o login do Mercado Livre no painel antes de iniciar consultas.");
+  }
   if (!estado.pegaMercadoLivre) {
     const contexto = await chromium.launchPersistentContext(perfil, {
-      executablePath: localizarNavegador(process.env.PEGA_ML_BROWSER),
+      executablePath: process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER),
       headless: process.env.PEGA_ML_HEADLESS === "1",
       chromiumSandbox: true,
       timeout: 15_000,
@@ -90,7 +94,7 @@ async function pagina(): Promise<Page> {
 export async function abrirLoginMercadoLivre() {
   return naFila(async () => {
     if (estado.pegaMercadoLivreLogin) return "ja_aberto";
-    const navegador = localizarNavegador(process.env.PEGA_ML_BROWSER);
+    const navegador = process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER);
     await estado.pegaMercadoLivre?.close();
     fs.mkdirSync(perfil, { recursive: true });
     const login = spawn(navegador, [`--user-data-dir=${perfil}`, "--new-window", LOGIN], {
