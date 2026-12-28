@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 
 type Tela = { imagem: string; url: string; titulo: string };
@@ -38,13 +38,13 @@ export default function MercadoLivreLoginPage() {
     } catch (e) { setMensagem(e instanceof Error ? e.message : "Erro de comunicação."); }
     finally { setOcupado(false); }
   }
-  function clicar(e: React.MouseEvent<HTMLImageElement>) {
+  function clicar(e: MouseEvent<HTMLImageElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (1280 / rect.width);
     const y = (e.clientY - rect.top) * (800 / rect.height);
     void enviar({ tipo: "click", x, y });
   }
-  function digitar(e: React.FormEvent) { e.preventDefault(); if (texto) { void enviar({ tipo: "type", texto }); setTexto(""); } }
+  function digitar(e: FormEvent) { e.preventDefault(); if (texto) { void enviar({ tipo: "type", texto }); setTexto(""); } }
   return (
     <div className="space-y-5">
       <PageHeader sobrelinha="Contas de afiliado" titulo="Login do Mercado Livre" subtitulo="Entre na sua conta em uma janela segura, exibida diretamente aqui no painel." />
