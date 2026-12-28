@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright-core";
+import { localizarNavegador } from "./navegador-local";
 
 const LOGIN_URL = "https://www.mercadolivre.com.br/afiliados/linkbuilder";
 const PROFILE = path.resolve(process.env.PEGA_DADOS_DIR?.trim() || path.join(process.cwd(), "dados"), "mercado-livre");
@@ -31,9 +32,12 @@ async function obterPagina() {
     delete compartilhado.pegaMercadoLivre;
     delete compartilhado.pegaMercadoLivrePagina;
     fs.mkdirSync(PROFILE, { recursive: true });
+    const executavel = process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER);
     ctx = await chromium.launchPersistentContext(PROFILE, {
+      executablePath: executavel,
       headless: true,
-      chromiumSandbox: true,
+      chromiumSandbox: false,
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
       timeout: 30000,
       viewport: { width: 1280, height: 800 },
       locale: "pt-BR",
