@@ -42,4 +42,4 @@ EXPOSE 8080
 # A tela virtual permite Chrome com janela sem expor VNC/noVNC na internet.
 # O volume persistente pode chegar como root; ajustamos a posse e então
 # iniciamos painel, WhatsApp e coletor com o usuário sem privilégios.
-CMD ["sh", "-c", "mkdir -p /app/dados && chown -R node:node /app/dados && exec gosu node sh -c 'Xvfb :99 -screen 0 1280x800x24 -nolisten tcp -ac & exec node scripts/tudo.mjs --producao'"]
+CMD ["sh", "-c", "mkdir -p /app/dados && chown -R node:node /app/dados && chmod 700 /app/dados && exec gosu node sh -c 'umask 077; Xvfb :99 -screen 0 1280x800x24 -nolisten tcp -ac & exec node scripts/tudo.mjs --producao'"]
