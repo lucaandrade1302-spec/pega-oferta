@@ -18,6 +18,35 @@ async function fecharContexto() {
   delete state.pegaMLPainelPage;
   if (ctx) await ctx.close().catch(() => {});
 }
+function limparTravasObsoletasDoPerfil() {
+  // O volume persistente pode trazer Singleton* de um container anterior (por exemplo,
+  // após uma migração de região). Nunca removemos as travas se houver Chrome local
+  // usando este mesmo perfil.
+  if (process.platform === "linux" && fs.existsSync("/proc")) {
+    const processos = fs.readdirSync("/proc", { withFileTypes: true });
+    for (const entrada of processos) {
+      if (!entrada.isDirectory() || !/^\d+$/.test(entrada.name) || Number(entrada.name) === process.pid) continue;
+      try {
+        const linha = fs.readFileSync(path.join("/proc", entrada.name, "cmdline"), "utf8");
+        if (linha.includes(`--user-data-dir=${PROFILE}`)) {
+          throw new Error("O perfil do Mercado Livre ainda está sendo usado por outro processo Chromium. Feche esse navegador antes de tentar novamente.");
+        }
+      } catch (erro) {
+        if (erro instanceof Error && erro.message.includes("ainda está sendo usado")) throw erro;
+        // Processos podem terminar durante a leitura de /proc.
+      }
+    }
+  }
+
+  for (const nome of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) {
+    try {
+      fs.rmSync(path.join(PROFILE, nome), { force: true });
+    } catch {
+      throw new Error("Não foi possível limpar uma trava antiga do navegador. A sessão foi preservada.");
+    }
+  }
+}
+
 async function obterPagina() {
   let ctx = state.pegaMLPainelContext;
   if (!ctx) {
@@ -32,6 +61,7 @@ async function obterPagina() {
     delete compartilhado.pegaMercadoLivre;
     delete compartilhado.pegaMercadoLivrePagina;
     fs.mkdirSync(PROFILE, { recursive: true });
+    limparTravasObsoletasDoPerfil();
     const executavel = process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER);
     ctx = await chromium.launchPersistentContext(PROFILE, {
       executablePath: executavel,
