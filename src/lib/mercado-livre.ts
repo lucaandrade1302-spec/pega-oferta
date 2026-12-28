@@ -94,7 +94,7 @@ async function pagina(): Promise<Page> {
 export async function abrirLoginMercadoLivre() {
   return naFila(async () => {
     if (estado.pegaMercadoLivreLogin) return "ja_aberto";
-    const navegador = localizarNavegador(process.env.PEGA_ML_BROWSER);
+    const navegador = process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER);
     await estado.pegaMercadoLivre?.close();
     fs.mkdirSync(perfil, { recursive: true });
     const login = spawn(navegador, [`--user-data-dir=${perfil}`, "--new-window", LOGIN], {
