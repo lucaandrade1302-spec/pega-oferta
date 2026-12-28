@@ -29,7 +29,11 @@ export async function GET() {
 export async function POST(req: Request) {
   if (!(await autorizado())) return erro("Sessão inválida ou limite de uso atingido. Entre novamente no painel.", 401);
   try {
-    const body = await req.json() as { acao?: string; tipo?: string; x?: number; y?: number; texto?: string; tecla?: string; delta?: number };
+    const tamanho = Number(req.headers.get("content-length") || 0);
+    if (tamanho > 8192) return erro("Requisição muito grande.", 413);
+    const bruto = await req.text();
+    if (bruto.length > 8192) return erro("Requisição muito grande.", 413);
+    const body = JSON.parse(bruto) as { acao?: string; tipo?: string; x?: number; y?: number; texto?: string; tecla?: string; delta?: number };
     if (body.acao === "iniciar") return NextResponse.json(await iniciarLoginMLPainel());
     if (body.acao === "encerrar") return NextResponse.json(await encerrarLoginMLPainel());
     return NextResponse.json(await acaoMLPainel(body));
