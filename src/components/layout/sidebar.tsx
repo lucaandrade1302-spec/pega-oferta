@@ -440,6 +440,13 @@ export function Sidebar({
           corFg: "var(--sec-ajustes-fg)",
         },
         {
+          href: "/mercado-livre-login",
+          label: "Login Mercado Livre",
+          icon: Layers,
+          corBg: "var(--sec-ajustes-bg)",
+          corFg: "var(--sec-ajustes-fg)",
+        },
+        {
           href: "/vitrine",
           label: "Vitrine Pública",
           icon: Store,
