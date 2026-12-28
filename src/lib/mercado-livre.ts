@@ -2,7 +2,7 @@
  * Foto do produto do Mercado Livre pelo Chrome com o login do usuario (ideia do Vittor, Ofertaço).
  * O Mercado Livre manda robo para "verificacao de conta"; com a sessao logada a pagina do produto
  * abre normal. O perfil fica em dados/mercado-livre e so e usado depois do login em Contas de Afiliado.
- * Consultas em fila, uma a cada 5s, e pausa quando o ML responde 429.
+ * Consultas em fila, com intervalo mínimo de 30s, e pausa progressiva quando o ML responde 429.
  */
 import { setTimeout as aguardar } from "node:timers/promises";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -47,7 +47,7 @@ export function lerEstadoMercadoLivre() {
 
 async function liberarConsulta() {
   if (lerEstadoMercadoLivre().estado !== "pronto" || estado.pegaMercadoLivreLogin) return false;
-  const espera = 5_000 - (Date.now() - (estado.pegaMercadoLivreUltimaConsulta || 0));
+  const espera = 30_000 - (Date.now() - (estado.pegaMercadoLivreUltimaConsulta || 0));
   if (espera > 0) await aguardar(espera);
   if (lerEstadoMercadoLivre().estado !== "pronto" || estado.pegaMercadoLivreLogin) return false;
   estado.pegaMercadoLivreUltimaConsulta = Date.now();
