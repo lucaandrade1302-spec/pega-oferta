@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page, type Route } from "playwright-core";
 import { localizarNavegador } from "./navegador-local";
+import { loginMLPainelAtivo } from "./mercado-livre-painel";
 
 const LOGIN = "https://www.mercadolivre.com.br/afiliados/linkbuilder";
 const perfil = path.resolve(process.env.PEGA_DADOS_DIR?.trim() || path.join(process.cwd(), "dados"), "mercado-livre");
@@ -66,9 +67,12 @@ function pausar(retryAfter: string | null) {
 }
 
 async function pagina(): Promise<Page> {
+  if (loginMLPainelAtivo()) {
+    throw new Error("Finalize o login do Mercado Livre no painel antes de iniciar consultas.");
+  }
   if (!estado.pegaMercadoLivre) {
     const contexto = await chromium.launchPersistentContext(perfil, {
-      executablePath: localizarNavegador(process.env.PEGA_ML_BROWSER),
+      executablePath: process.env.CHROME_BIN?.trim() || process.env.CHROMIUM_PATH?.trim() || localizarNavegador(process.env.PEGA_ML_BROWSER),
       headless: process.env.PEGA_ML_HEADLESS === "1",
       chromiumSandbox: true,
       timeout: 15_000,
