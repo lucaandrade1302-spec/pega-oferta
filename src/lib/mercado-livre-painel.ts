@@ -25,7 +25,7 @@ function limparTravasObsoletasDoPerfil() {
   if (process.platform === "linux" && fs.existsSync("/proc")) {
     const processos = fs.readdirSync("/proc", { withFileTypes: true });
     for (const entrada of processos) {
-      if (!entrada.isDirectory() || !/^\\d+$/.test(entrada.name) || Number(entrada.name) === process.pid) continue;
+      if (!entrada.isDirectory() || !/^\d+$/.test(entrada.name) || Number(entrada.name) === process.pid) continue;
       try {
         const linha = fs.readFileSync(path.join("/proc", entrada.name, "cmdline"), "utf8");
         if (linha.includes(`--user-data-dir=${PROFILE}`)) {
